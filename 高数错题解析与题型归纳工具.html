@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>高数错题解析与题型归纳工具</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+    <script>
+        // CDN 备用：jsdelivr 失败时切 unpkg
+        if (typeof katex === "undefined") {
+            document.write('<script src="https://unpkg.com/katex@0.16.11/dist/katex.min.js"><\/script>');
+        }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+    <script>
+        if (typeof renderMathInElement === "undefined") {
+            document.write('<script src="https://unpkg.com/katex@0.16.11/dist/contrib/auto-render.min.js"><\/script>');
+        }
+    </script>
+    <style>
+        * { box-sizing: border-box; font-family: system-ui, "Microsoft YaHei", sans-serif; }
+        body { margin: 0; background: #f0f4f9; padding: 20px; color: #1f2937; }
+        .container { max-width: 960px; margin: 0 auto; background: #fff; padding: 28px; border-radius: 14px; box-shadow: 0 4px 18px rgba(0,0,0,0.08); }
+        h1 { text-align: center; margin: 0 0 6px; font-size: 24px; }
+        .subtitle { text-align: center; color: #6b7280; margin-bottom: 22px; font-size: 14px; }
+        label { display: block; margin: 14px 0 6px; font-weight: 600; }
+        textarea, input[type="text"] {
+            width: 100%; padding: 12px; font-size: 15px; border: 1px solid #d1d5db;
+            border-radius: 8px; resize: vertical; background: #fafafa;
+        }
+        textarea { min-height: 110px; }
+        .btn-row { margin-top: 14px; display: flex; gap: 10px; flex-wrap: wrap; }
+        button {
+            padding: 10px 18px; border: none; border-radius: 8px; font-size: 15px;
+            cursor: pointer; color: #fff; background: #2563eb; transition: opacity .15s;
+        }
+        button:hover { opacity: .9; }
+        button.secondary { background: #64748b; }
+        button.danger { background: #dc2626; }
+        button.ghost { background: #e5e7eb; color: #1f2937; }
+        .panel { margin-top: 18px; padding: 16px; background: #f0f7ff; border-radius: 10px; white-space: pre-wrap; line-height: 1.7; }
+        .panel h3 { margin: 0 0 8px; color: #1d4ed8; }
+        .section-title { margin-top: 26px; font-size: 18px; font-weight: 700; border-left: 4px solid #2563eb; padding-left: 10px; }
+        .record-item { padding: 0; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; margin-bottom: 10px; overflow: hidden; }
+        .record-head { display: flex; align-items: center; gap:8px; padding: 13px 14px; cursor: pointer; user-select: none; }
+        .record-head:hover { background: #eef2f7; }
+        .record-head .arrow { transition: transform .15s; color:#6b7280; font-size:14px; width:16px; }
+        .record-item.open .record-head .arrow { transform: rotate(90deg); }
+        .record-head .q { font-weight: 600; flex: 1; }
+        .record-body { display: none; padding: 0 16px 14px 16px; border-top: 1px dashed #e2e8f0; }
+        .record-item.open .record-body { display: block; }
+        .record-item .meta { font-size: 12px; color: #9ca3af; margin-top: 10px; display: flex; justify-content: space-between; }
+        .record-item .del { color: #dc2626; cursor: pointer; }
+        .tag { display: inline-block; background: #dbeafe; color: #1d4ed8; padding: 2px 8px; border-radius: 999px; font-size: 12px; margin-right: 6px; flex-shrink:0; }
+        .empty { color: #9ca3af; text-align: center; padding: 20px; }
+        .hint { font-size: 13px; color: #6b7280; margin-top: 6px; }
+        /* 移动端适配 */
+        @media (max-width: 640px) {
+            body { padding: 12px; }
+            .container { padding: 18px; }
+            h1 { font-size: 20px; }
+            .btn-row { flex-direction: column; align-items: stretch; }
+            .btn-row button { width: 100%; }
+            .record-head { flex-wrap: wrap; }
+            .record-head .q { flex-basis: 100%; margin-top: 4px; }
+            #imgPreview { max-width: 100%; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>高数错题解析与题型归纳工具</h1>
+    <div class="subtitle">拍照或输入错题 → AI 识别并出解析 → 自动归档，按章节复习</div>
+    <div id="connBadge" style="text-align:center; font-size:13px; color:#9ca3af; margin-bottom:14px;">正在检测本地服务…</div>
+
+    <label>拍照 / 上传题目图片（可选，拍清楚题目即可）</label>
+    <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <input type="file" id="imgInput" accept="image/*" capture="environment" onchange="previewImg(this)">
+        <button id="visionBtn" onclick="solveVision()" style="background:#ea580c;">📷 拍照解析</button>
+    </div>
+    <img id="imgPreview" style="display:none; max-width:260px; margin-top:8px; border-radius:8px; border:1px solid #e2e8f0;">
+
+    <label for="questionInput" style="margin-top:18px;">错题题目（也可直接粘贴文字）</label>
+    <textarea id="questionInput" placeholder="例如：求不定积分 ∫ x·e^(2x) dx"></textarea>
+
+    <div class="btn-row" style="margin-top:8px;">
+        <button id="solveBtn" onclick="solveNow()" style="background:#16a34a; font-size:16px; padding:12px 22px;">⚡ 文字一键解析</button>
+        <span id="solveStatus" style="align-self:center; color:#6b7280; font-size:14px;"></span>
+    </div>
+
+    <label for="chapterSel">章节分类（按高数课本章节，保存后按此分组复习）</label>
+    <select id="chapterSel" style="width:100%; padding:12px; font-size:15px; border:1px solid #d1d5db; border-radius:8px; background:#fafafa;">
+        <option value="">— 请选择所属章节 —</option>
+        <optgroup label="上册">
+            <option>第一章 函数与极限</option>
+            <option>第二章 导数与微分</option>
+            <option>第三章 微分中值定理与导数的应用</option>
+            <option>第四章 不定积分</option>
+            <option>第五章 定积分</option>
+            <option>第六章 定积分的应用</option>
+            <option>第七章 微分方程</option>
+        </optgroup>
+        <optgroup label="下册">
+            <option>第八章 向量代数与空间解析几何</option>
+            <option>第九章 多元函数微分法及其应用</option>
+            <option>第十章 重积分</option>
+            <option>第十一章 曲线积分与曲面积分</option>
+            <option>第十二章 无穷级数</option>
+        </optgroup>
+    </select>
+
+    <label for="typeTag">细分题型标签（可选，例如：分部积分、第一类换元、洛必达法则）</label>
+    <input type="text" id="typeTag" placeholder="填写细分题型，便于同章节内归类">
+
+    <div class="btn-row">
+        <button onclick="generatePrompt()">① 生成 AI 提示词</button>
+        <button class="ghost" onclick="fillSample()">填入测试样题</button>
+        <button class="secondary" onclick="copyPrompt()">复制提示词</button>
+        <button class="danger" onclick="clearForm()">清空输入</button>
+    </div>
+
+    <div class="panel" id="promptBox" style="display:none;">
+        <h3>AI 提示词（复制后发给豆包 / 其他大模型）</h3>
+        <div id="promptText"></div>
+    </div>
+
+    <div class="panel" id="solveBox" style="display:none; margin-top:14px;">
+        <h3 style="display:flex; justify-content:space-between; align-items:center;">AI 解析结果 <button class="ghost" onclick="copyAnswer()" style="font-size:13px; padding:6px 12px;">复制解析</button></h3>
+        <div id="solveBody" class="math-body" style="white-space:pre-wrap; line-height:1.9;"></div>
+    </div>
+
+    <label for="answerInput" style="margin-top:22px;">解析结果（一键解析后自动填入；也可手动粘贴）</label>
+    <textarea id="answerInput" style="min-height:180px;" placeholder="点上方「一键解析」自动生成，或手动粘贴分步解析、题型归类、解题模板、变式题"></textarea>
+
+    <div class="panel" id="previewBox" style="display:none; margin-top:14px;">
+        <h3>渲染预览（公式会自动显示成标准数学排版）</h3>
+        <div id="previewBody" class="math-body"></div>
+    </div>
+
+    <div class="btn-row">
+        <button onclick="saveRecord()">② 保存错题记录</button>
+        <button class="ghost" onclick="exportNotes()">导出复习笔记（.txt）</button>
+    </div>
+
+    <div class="section-title">错题归档（本地保存，刷新不丢失）<span id="totalCount" style="font-size:14px; font-weight:400; color:#6b7280; margin-left:8px;"></span></div>
+
+    <label for="filterSel" style="margin-top:14px;">按章节筛选复习</label>
+    <select id="filterSel" onchange="renderRecords()" style="width:100%; padding:10px; font-size:15px; border:1px solid #d1d5db; border-radius:8px; background:#fafafa;">
+        <option value="">全部章节</option>
+    </select>
+
+    <label for="tagFilter" style="margin-top:10px;">按细分题型筛选</label>
+    <select id="tagFilter" onchange="renderRecords()" style="width:100%; padding:10px; font-size:15px; border:1px solid #d1d5db; border-radius:8px; background:#fafafa;">
+        <option value="">全部题型</option>
+    </select>
+
+    <div class="btn-row" style="margin-top:10px;">
+        <button class="ghost" onclick="toggleAll(true)">全部展开</button>
+        <button class="ghost" onclick="toggleAll(false)">全部收起</button>
+    </div>
+
+    <div id="recordWrap"></div>
+
+    <div style="margin-top:30px; padding-top:16px; border-top:1px solid #e5e7eb; text-align:center; color:#9ca3af; font-size:13px; line-height:1.8;">
+        <div>运行说明：联网解析需先在命令行运行 python server.py；未启动时可使用内置样题离线演示。</div>
+        <div style="margin-top:4px;">高数错题解析与题型归纳工具 · 知创未来 AI 社 Vibe Coding 大赛参赛作品</div>
+    </div>
+</div>
+
+<script>
+const KEY = "math_mistake_records";
+
+// 统一代理地址：改端口只改这里一处
+const API_BASE = "http://127.0.0.1:8787";
+let serverOnline = null; // null 未探测, true/false
+
+// 章节固定顺序（与下拉框一致）
+const CHAPTER_ORDER = [
+    "第一章 函数与极限", "第二章 导数与微分", "第三章 微分中值定理与导数的应用",
+    "第四章 不定积分", "第五章 定积分", "第六章 定积分的应用", "第七章 微分方程",
+    "第八章 向量代数与空间解析几何", "第九章 多元函数微分法及其应用",
+    "第十章 重积分", "第十一章 曲线积分与曲面积分", "第十二章 无穷级数"
+];
+
+// 启动时探测代理是否在线
+async function pingServer() {
+    try {
+        const r = await fetch(API_BASE + "/health", { method: "GET" });
+        serverOnline = r.ok;
+    } catch (e) {
+        serverOnline = false;
+    }
+    const badge = document.getElementById("connBadge");
+    if (badge) {
+        badge.textContent = serverOnline ? "● 已连接本地 AI" : "○ 未连接（离线模式）";
+        badge.style.color = serverOnline ? "#16a34a" : "#dc2626";
+    }
+    return serverOnline;
+}
+
+function getRecords() {
+    const raw = localStorage.getItem(KEY);
+    return raw ? JSON.parse(raw) : [];
+}
+function setRecords(arr) {
+    localStorage.setItem(KEY, JSON.stringify(arr));
+}
+
+function buildPrompt(q) {
+    return `你是高等数学助教，针对下面这道大一工科高数错题，按以下四块输出，结构清晰、适合期末复习。
+
+格式要求：所有数学公式用规范 LaTeX 写出，行内公式用 $...$ 包裹，独立成行用 $$...$$。分数必须写成 \\frac{1}{2}（分子分母都加花括号），禁止写 \\frac12 这种简写；指数、下标用花括号如 e^{2x}。不要把命令裸露在正文，正文文字里不要出现反斜杠命令。
+
+1. 分步解析：一步步写出解题过程，标注每一步用到的定理、公式，并指出易错点；
+2. 章节归类：先判断这道题属于课本哪一章（函数与极限 / 导数与微分 / 微分中值定理与导数的应用 / 不定积分 / 定积分 / 定积分的应用 / 微分方程 / 多元函数微分 / 重积分 / 无穷级数等），再用简短标签说明细分题型（例如：分部积分法、第一类换元、洛必达法则求极限）；
+3. 通用解题模板：总结这类题固定的解题思路，列出可复用的步骤；
+4. 同难度变式题：出一道同考点、同难度的练习题，并给出参考答案。
+
+题目：
+${q}`;
+}
+
+function generatePrompt() {
+    const q = document.getElementById("questionInput").value.trim();
+    if (!q) { alert("请先输入错题题目"); return; }
+    const prompt = buildPrompt(q);
+    document.getElementById("promptBox").style.display = "block";
+    document.getElementById("promptText").innerText = prompt;
+}
+
+function copyPrompt() {
+    const text = document.getElementById("promptText").innerText;
+    if (!text) { alert("请先生成提示词"); return; }
+    navigator.clipboard.writeText(text).then(() => alert("已复制，去发给 AI 吧"));
+}
+
+function copyAnswer() {
+    const text = document.getElementById("answerInput").value;
+    if (!text) { alert("还没有解析结果可复制"); return; }
+    navigator.clipboard.writeText(text).then(() => alert("解析已复制"));
+}
+
+// ====== 内置离线样题库（代理未启动时兜底，供答辩演示） ======
+const OFFLINE_BANK = [
+    {
+        keys: ["x*e^(2x)", "xe^(2x)", "x e^{2x}", "x·e^(2x)", "xe2x", "e^(2x)"],
+        chapter: "第四章 不定积分",
+        tag: "分部积分法",
+        answer: `1. 分步解析
+
+令 $u=x,\ dv=e^{2x}dx$，则 $du=dx,\ v=\\frac12 e^{2x}$。由分部积分公式 $\\int u\\,dv=uv-\\int v\\,du$：
+
+$$\\int x e^{2x}dx = \\frac12 x e^{2x} - \\int \\frac12 e^{2x}dx = \\frac12 x e^{2x} - \\frac14 e^{2x} + C$$
+
+易错点：幂函数优先选作 $u$，不要把 $e^{2x}$ 选成 $u$；不要漏系数 $\\frac12$；结果必须加 $+C$。
+
+2. 章节归类：第四章 不定积分；细分题型：分部积分法（幂函数 × 指数函数）。
+
+3. 通用解题模板：按“反对幂指三”选 $u$，排在前面的选 $u$；求 $du$ 与 $v$；套 $\\int u\\,dv=uv-\\int v\\,du$；计算新积分；加常数 $C$；可求导检验。
+
+4. 同难度变式题：求 $\\int x e^{-x}dx$。
+参考答案：令 $u=x,\ dv=e^{-x}dx$，得 $\\int x e^{-x}dx=-(x+1)e^{-x}+C$。`
+    },
+    {
+        keys: ["x*e^(-x)", "xe^(-x)", "x e^{-x}", "x·e^(-x)", "xe-x"],
+        chapter: "第四章 不定积分",
+        tag: "分部积分法",
+        answer: `1. 分步解析
+
+令 $u=x,\ dv=e^{-x}dx$，则 $du=dx,\ v=-e^{-x}$：
+
+$$\\int x e^{-x}dx = -x e^{-x} - \\int (-e^{-x})dx = -x e^{-x} + \\int e^{-x}dx = -(x+1)e^{-x}+C$$
+
+易错点：$\\int e^{-x}dx=-e^{-x}$，负号容易丢；最后别忘 $+C$。
+
+2. 章节归类：第四章 不定积分；细分题型：分部积分法。
+
+3. 通用解题模板：同分部积分流程，注意指数函数积分后的系数与符号。
+
+4. 同难度变式题：求 $\\int x\\sin x\\,dx$。
+参考答案：令 $u=x,\ dv=\\sin x\\,dx$，得 $\\int x\\sin x\\,dx=-x\\cos x+\\sin x+C$。`
+    },
+    {
+        keys: ["x*sinx", "x sinx", "x·sinx", "xsinx", "x sin x", "x·sin x", "x*sin x"],
+        chapter: "第四章 不定积分",
+        tag: "分部积分法",
+        answer: `1. 分步解析
+
+令 $u=x,\ dv=\\sin x\\,dx$，则 $du=dx,\ v=-\\cos x$。由分部积分公式 $\\int u\\,dv=uv-\\int v\\,du$：
+
+$$\\int x\\sin x\\,dx = -x\\cos x - \\int (-\\cos x)\\,dx = -x\\cos x + \\int \\cos x\\,dx = -x\\cos x + \\sin x + C$$
+
+易错点：$\\int \\sin x\\,dx=-\\cos x$，负号容易搞错；第二项 $-\\int v\\,du$ 代入后负负得正，不要写成减号；结果必须加 $+C$。
+
+2. 章节归类：第四章 不定积分；细分题型：分部积分法（幂函数 × 三角函数）。
+
+3. 通用解题模板：按“反对幂指三”选 $u$，幂函数 $x$ 选作 $u$，三角函数作 $dv$；求 $du$ 与 $v$；套 $\\int u\\,dv=uv-\\int v\\,du$；计算新积分；加常数 $C$；可求导检验。
+
+4. 同难度变式题：求 $\\int x\\cos x\\,dx$。
+参考答案：令 $u=x,\ dv=\\cos x\\,dx$，得 $\\int x\\cos x\\,dx=x\\sin x+\\cos x+C$。`
+    }
+];
+
+function matchOffline(q) {
+    const norm = q.toLowerCase().replace(/\\s+/g, "");
+    return OFFLINE_BANK.find(item => item.keys.some(k => norm.includes(k.toLowerCase().replace(/\\s+/g, ""))));
+}
+
+// 清洗模型输出：去掉无意义符号 + 补全不规范 LaTeX
+function cleanLatex(text) {
+    let t = text;
+    // 去掉 Markdown 标题井号（行首 # 开头）
+    t = t.replace(/^\s*#+\s*/gm, "");
+    // 去掉 Markdown 加粗 ** 与装饰性单独星号（不删 a*b 这种紧贴字符的乘号）
+    t = t.replace(/\*\*/g, "");
+    t = t.replace(/(^|\s)\*(?=\s|$)/g, "$1");
+    // 去掉行首多余的项目符号符号
+    t = t.replace(/^\s*[-•·]\s+/gm, "");
+    // \frac12 -> \frac{1}{2}，\frac14 -> \frac{1}{4} 等单个数字简写
+    t = t.replace(/\\frac(\d)(\d)/g, "\\frac{$1}{$2}");
+    return t;
+}
+
+// 从模型返回文本里识别章节，自动选中下拉框
+function autoFillChapter(text) {
+    const sel = document.getElementById("chapterSel");
+    const want = CHAPTER_ORDER.find(c => text.includes(c));
+    if (want && !sel.value) sel.value = want;
+    // 顺带抽细分题型标签
+    const tm = text.match(/细分题型[：:]\s*([^。\n；;]+)/);
+    if (tm && !document.getElementById("typeTag").value.trim()) {
+        document.getElementById("typeTag").value = tm[1].trim();
+    }
+}
+
+function renderSolveText(text, title) {
+    const body = document.getElementById("solveBody");
+    let html = "";
+    if (title && title.trim()) {
+        html += '<div style="font-size:17px; font-weight:700; margin-bottom:12px; padding:10px 12px; background:#eef2ff; border-left:4px solid #2563eb; border-radius:8px;">题目：' + escapeHtml(cleanLatex(title)) + "</div>";
+    }
+    html += escapeHtml(cleanLatex(text));
+    body.innerHTML = html;
+    if (window.renderMathInElement) {
+        renderMathInElement(body, {
+            delimiters: [
+                {left: "$$", right: "$$", display: true},
+                {left: "\\[", right: "\\]", display: true},
+                {left: "$", right: "$", display: false},
+                {left: "\\(", right: "\\)", display: false}
+            ],
+            throwOnError: false
+        });
+    }
+}
+
+// 图片预览 + 压缩转 base64（避免大图导致接口报错）
+let currentImg = "";
+function previewImg(input) {
+    const file = input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+        const raw = e.target.result;
+        const img = new Image();
+        img.onload = () => {
+            const MAX = 1280;
+            let w = img.width, h = img.height;
+            if (Math.max(w, h) > MAX) {
+                const r = MAX / Math.max(w, h);
+                w = Math.round(w * r); h = Math.round(h * r);
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = w; canvas.height = h;
+            canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+            currentImg = canvas.toDataURL("image/jpeg", 0.85);
+            const prev = document.getElementById("imgPreview");
+            prev.src = currentImg;
+            prev.style.display = "block";
+        };
+        img.src = raw;
+    };
+    reader.readAsDataURL(file);
+}
+
+// 拍照识图：调用本地代理 /vision
+async function solveVision() {
+    if (!currentImg) { alert("请先拍照或选择题目图片"); return; }
+    const btn = document.getElementById("visionBtn");
+    const status = document.getElementById("solveStatus");
+    const box = document.getElementById("solveBox");
+    btn.disabled = true;
+    status.textContent = "正在识别图片并解析，请稍候…";
+    box.style.display = "block";
+    renderSolveText("");
+    document.getElementById("solveBody").innerHTML = '<span style="color:#6b7280;">AI 正在看图解题…</span>';
+    try {
+        const resp = await fetch(API_BASE + "/vision", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ image: currentImg })
+        });
+        if (!resp.ok) throw new Error("代理返回错误 " + resp.status);
+        const data = await resp.json();
+        const raw = data.content || "(未拿到内容)";
+        // 抽出开头的“题目：…”单独置顶，正文里删掉这一行
+        let title = "";
+        let text = raw.replace(/^\s*题目[：:]\s*(.+)\n?/m, (m, t) => { title = t.trim(); return ""; });
+        document.getElementById("answerInput").value = raw;
+        if (!document.getElementById("questionInput").value.trim()) {
+            document.getElementById("questionInput").value = title || "拍照题目（见解析）";
+        }
+        autoFillChapter(raw);
+        renderSolveText(text, title);
+        status.textContent = "识图解析完成，选好章节后点保存归档";
+        updatePreview();
+    } catch (err) {
+        serverOnline = false;
+        const hit = matchOffline(document.getElementById("questionInput").value);
+        if (hit) {
+            document.getElementById("answerInput").value = hit.answer;
+            document.getElementById("chapterSel").value = hit.chapter;
+            document.getElementById("typeTag").value = hit.tag;
+            renderSolveText(hit.answer);
+            status.textContent = "离线演示模式：已调用内置样题（启动 server.py 可联网）";
+            updatePreview();
+        } else {
+            renderSolveText("");
+            document.getElementById("solveBody").innerHTML =
+                '<span style="color:#dc2626;">连不上本地 AI 服务。<br>' +
+                '请先在命令行运行 python server.py，看到“本地代理已启动”后再点解析；' +
+                '或点「① 生成 AI 提示词」复制到豆包网页版，结果粘回保存。</span>';
+            status.textContent = "未连接本地服务";
+        }
+    } finally {
+        btn.disabled = false;
+    }
+}
+
+// 一键解析：先试本地代理，失败则用内置样题兜底
+async function solveNow() {
+    const q = document.getElementById("questionInput").value.trim();
+    if (!q) { alert("请先输入错题题目"); return; }
+    const btn = document.getElementById("solveBtn");
+    const status = document.getElementById("solveStatus");
+    const box = document.getElementById("solveBox");
+    btn.disabled = true;
+    status.textContent = "正在调用 AI 解析，请稍候…";
+    box.style.display = "block";
+    try {
+        const resp = await fetch(API_BASE + "/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ prompt: buildPrompt(q) })
+        });
+        if (!resp.ok) throw new Error("代理返回错误 " + resp.status);
+        const data = await resp.json();
+        const text = data.content || "(未拿到内容)";
+        document.getElementById("answerInput").value = text;
+        autoFillChapter(text);
+        renderSolveText(text);
+        status.textContent = "解析完成（在线 AI），可直接保存归档";
+        updatePreview();
+    } catch (err) {
+        serverOnline = false;
+        // 离线兜底：匹配内置样题
+        const hit = matchOffline(q);
+        if (hit) {
+            document.getElementById("answerInput").value = hit.answer;
+            document.getElementById("chapterSel").value = hit.chapter;
+            document.getElementById("typeTag").value = hit.tag;
+            renderSolveText(hit.answer);
+            status.textContent = "离线演示模式：已调用内置样题解析（启动 server.py 可联网实时解析）";
+            updatePreview();
+        } else {
+            renderSolveText("");
+            document.getElementById("solveBody").innerHTML =
+                '<span style="color:#dc2626;">连不上本地 AI 服务，且该题不在内置样题库。<br>' +
+                '解决办法：① 在命令行运行 python server.py 后重试；② 点「① 生成 AI 提示词」复制到豆包网页版，结果粘回保存。<br>' +
+                '内置样题可试：求不定积分 ∫ x·e^(2x) dx</span>';
+            status.textContent = "未连接本地服务";
+        }
+    } finally {
+        btn.disabled = false;
+    }
+}
+
+function fillSample() {
+    document.getElementById("questionInput").value = "求不定积分 ∫ x·e^(2x) dx";
+    document.getElementById("typeTag").value = "分部积分法";
+    document.getElementById("chapterSel").value = "第四章 不定积分";
+}
+
+function clearForm() {
+    document.getElementById("questionInput").value = "";
+    document.getElementById("typeTag").value = "";
+    document.getElementById("chapterSel").value = "";
+    document.getElementById("answerInput").value = "";
+    document.getElementById("promptBox").style.display = "none";
+    document.getElementById("previewBox").style.display = "none";
+    updatePreview();
+}
+
+// 实时预览：输入变化时渲染公式
+document.getElementById("answerInput").addEventListener("input", updatePreview);
+function updatePreview() {
+    const text = document.getElementById("answerInput").value;
+    const box = document.getElementById("previewBox");
+    const body = document.getElementById("previewBody");
+    if (!text.trim()) { box.style.display = "none"; return; }
+    box.style.display = "block";
+    body.innerHTML = escapeHtml(cleanLatex(text));
+    if (window.renderMathInElement) {
+        renderMathInElement(body, {
+            delimiters: [
+                {left: "$$", right: "$$", display: true},
+                {left: "\\[", right: "\\]", display: true},
+                {left: "$", right: "$", display: false},
+                {left: "\\(", right: "\\)", display: false}
+            ],
+            throwOnError: false
+        });
+    }
+}
+
+function saveRecord() {
+    let q = document.getElementById("questionInput").value.trim();
+    const ans = document.getElementById("answerInput").value.trim();
+    const tag = document.getElementById("typeTag").value.trim();
+    const chapter = document.getElementById("chapterSel").value;
+    // 题目框为空时，从答案正文抽取“题目：…”那一行
+    if (!q) {
+        const m = ans.match(/题目[：:]\s*(.+)/);
+        q = m ? m[1].trim() : "拍照题目（见解析内容）";
+    }
+    if (!ans) { alert("请先把 AI 的分析结果粘贴进来"); return; }
+    if (!chapter) { alert("请先选择所属章节分类"); return; }
+    const arr = getRecords();
+    arr.unshift({
+        id: Date.now(),
+        q, tag, chapter, ans,
+        time: new Date().toLocaleString("zh-CN")
+    });
+    setRecords(arr);
+    renderRecords();
+    clearForm();
+}
+
+function delRecord(id) {
+    if (!confirm("确定删除这条错题？")) return;
+    setRecords(getRecords().filter(r => r.id !== id));
+    renderRecords();
+}
+
+function toggleRec(id) {
+    document.getElementById("rec-" + id).classList.toggle("open");
+}
+
+function refreshFilterOptions() {
+    const arr = getRecords();
+    const used = [...new Set(arr.map(r => r.chapter).filter(Boolean))];
+    used.sort((a, b) => CHAPTER_ORDER.indexOf(a) - CHAPTER_ORDER.indexOf(b));
+    const sel = document.getElementById("filterSel");
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">全部章节</option>' +
+        used.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}（${arr.filter(r => r.chapter === c).length}）</option>`).join("");
+    sel.value = cur;
+    // 题型下拉
+    const tags = [...new Set(arr.map(r => r.tag).filter(Boolean))];
+    const tsel = document.getElementById("tagFilter");
+    const tcur = tsel.value;
+    tsel.innerHTML = '<option value="">全部题型</option>' +
+        tags.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}（${arr.filter(r => r.tag === t).length}）</option>`).join("");
+    tsel.value = tcur;
+}
+
+function toggleAll(open) {
+    document.querySelectorAll("#recordWrap .record-item").forEach(el => {
+        el.classList.toggle("open", open);
+    });
+}
+
+function renderRecords() {
+    const wrap = document.getElementById("recordWrap");
+    const arr = getRecords();
+    refreshFilterOptions();
+    const totalEl = document.getElementById("totalCount");
+    if (totalEl) totalEl.textContent = arr.length ? `共 ${arr.length} 题` : "";
+    const filter = document.getElementById("filterSel").value;
+    const tagF = document.getElementById("tagFilter").value;
+    let filtered = arr;
+    if (filter) filtered = filtered.filter(r => r.chapter === filter);
+    if (tagF) filtered = filtered.filter(r => r.tag === tagF);
+
+    if (filtered.length === 0) {
+        wrap.innerHTML = '<div class="empty">' + (arr.length === 0
+            ? "还没有保存的错题，解析完点「② 保存错题记录」，这里会按章节显示。"
+            : "暂无符合条件的错题记录") + "</div>";
+        return;
+    }
+
+    // 按章节分组
+    const groups = {};
+    filtered.forEach(r => {
+        const key = r.chapter || "未分类";
+        (groups[key] = groups[key] || []).push(r);
+    });
+    const keys = Object.keys(groups).sort((a, b) => CHAPTER_ORDER.indexOf(a) - CHAPTER_ORDER.indexOf(b));
+
+    wrap.innerHTML = keys.map(key => {
+        const items = groups[key].map(r => `
+            <div class="record-item" id="rec-${r.id}">
+                <div class="record-head" onclick="toggleRec(${r.id})">
+                    <span class="arrow">▶</span>
+                    ${r.tag ? `<span class="tag">${escapeHtml(r.tag)}</span>` : ""}
+                    <span class="q">${renderInline(cleanLatex(r.q))}</span>
+                </div>
+                <div class="record-body">
+                    <div class="math-body" style="white-space:pre-wrap; line-height:1.9; margin-top:12px;">${renderInline(cleanLatex(r.ans))}</div>
+                    <div class="meta">
+                        <span>${r.time}</span>
+                        <span class="del" onclick="event.stopPropagation(); delRecord(${r.id})">删除</span>
+                    </div>
+                </div>
+            </div>
+        `).join("");
+        return `
+            <div style="margin-top:18px;">
+                <div style="font-size:16px; font-weight:700; color:#1d4ed8; margin:8px 0 10px; padding-left:10px; border-left:4px solid #2563eb;">
+                    ${escapeHtml(key)}（${groups[key].length} 题）
+                </div>
+                ${items}
+            </div>
+        `;
+    }).join("");
+
+    // 渲染其中的 LaTeX 公式
+    if (window.renderMathInElement) {
+        document.querySelectorAll("#recordWrap .record-item").forEach(el => {
+            renderMathInElement(el, {
+                delimiters: [
+                    {left: "$$", right: "$$", display: true},
+                    {left: "\\[", right: "\\]", display: true},
+                    {left: "$", right: "$", display: false},
+                    {left: "\\(", right: "\\)", display: false}
+                ],
+                throwOnError: false
+            });
+        });
+    }
+}
+
+// 先做 HTML 转义，再保留换行，交给 KaTeX 渲染
+function renderInline(text) {
+    return escapeHtml(text);
+}
+
+function exportNotes() {
+    const arr = getRecords();
+    if (arr.length === 0) { alert("暂无记录可导出"); return; }
+    const groups = {};
+    arr.forEach(r => {
+        const key = r.chapter || "未分类";
+        (groups[key] = groups[key] || []).push(r);
+    });
+    const keys = Object.keys(groups).sort((a, b) => CHAPTER_ORDER.indexOf(a) - CHAPTER_ORDER.indexOf(b));
+    const text = keys.map(key =>
+`========== ${key}（${groups[key].length} 题） ==========
+
+` + groups[key].map(r =>
+`【题目】${r.q}
+【细分题型】${r.tag || "未标注"}
+【时间】${r.time}
+【解析与归纳】
+${r.ans}
+------------------------`).join("\n\n")).join("\n\n");
+    const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "高数错题复习笔记.txt";
+    a.click();
+}
+
+function escapeHtml(s) {
+    return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+renderRecords();
+pingServer();
+</script>
+</body>
+</html>
+<!-- （注：内容由AI生成） -->
